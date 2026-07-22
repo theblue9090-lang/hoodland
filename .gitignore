@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Env / secrets
+.env
+*.local
+
+# Build output
+dist/
+frontend/dist/
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+
+# Local deployment artifacts (keep committed testnet/mainnet if desired)
+contracts/deployments/*.local.json
+
+# Logs & misc
+*.log
+.DS_Store
+coverage/
