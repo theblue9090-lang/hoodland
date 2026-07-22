@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Hoodland — game survival bertani yang langsung bisa dimainkan di browser." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Ctext%20y=%22.9em%22%20font-size=%2290%22%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E" />
+<title>Hoodland — Survival</title>
+<style>html,body{margin:0;padding:0;background:#0d1c15}</style>
+</head>
+<body>
+<style>
+  :root {
+    --bg: #0d1c15;
+    --bg-2: #0a1610;
+    --panel: #14291f;
+    --card: #1c3a2b;
+    --card-2: #234835;
+    --line: #305a44;
+    --line-soft: #24463480;
+    --text: #eaf5ee;
+    --muted: #93bda6;
+    --gold: #f2c14e;
+    --leaf: #6dd08a;
+    --leaf-2: #45b06f;
+    --danger: #e2705a;
+    --health: #e0625a;
+    --satiety: #f2a03d;
+    --energy: #5cc2e2;
+    --display: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
+    --body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  #hood {
+    font-family: var(--body);
+    color: var(--text);
+    background:
+      radial-gradient(1200px 500px at 50% -20%, #1b3a2a 0%, transparent 62%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  #hood h1, #hood h2, #hood h3 { font-family: var(--display); font-weight: 800; margin: 0; text-wrap: balance; }
+  #hood .wrap { max-width: 1060px; margin: 0 auto; padding: 0 16px 60px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; cursor: pointer; }
+  a { color: var(--leaf); }
+
+  /* Header */
+  .top {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(13,28,21,.92), rgba(13,28,21,.72));
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .top-in { max-width: 1060px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 800; font-size: 20px; }
+  .brand .logo { font-size: 24px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.4)); }
+  .brand small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .4px; color: var(--muted); }
+  .grow { flex: 1; }
+  .goldpill { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--gold); background: #201c0e; border: 1px solid #4a3d1c; padding: 6px 12px; border-radius: 999px; font-size: 15px; }
+  .mini { display: flex; gap: 10px; }
+  .mini .m { display: flex; flex-direction: column; gap: 3px; width: 66px; }
+  .mini .m .lab { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; font-weight: 700; }
+  .mini .m .track { height: 7px; border-radius: 999px; background: #0f2117; overflow: hidden; border: 1px solid var(--line-soft); }
+  .mini .m .track > i { display: block; height: 100%; border-radius: 999px; transition: width .5s ease; }
+
+  /* Weather sky band */
+  .sky { position: relative; overflow: hidden; border-radius: var(--radius); margin: 16px 0; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sky .sky-in { position: relative; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
+  .sky .wemoji { font-size: 42px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+  .sky .wlabel { font-family: var(--display); font-size: 20px; font-weight: 800; }
+  .sky .wblurb { color: rgba(255,255,255,.82); font-size: 13px; margin-top: 2px; }
+  .sky .weff { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .chipx { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.16); color: #fff; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  .w-summer  { background: linear-gradient(120deg, #3f5f24, #6a4a17); }
+  .w-winter  { background: linear-gradient(120deg, #24506e, #38445f); }
+  .w-harvest { background: linear-gradient(120deg, #7a5016, #8a3820); }
+  .w-storm   { background: linear-gradient(120deg, #232a3c, #171d29); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 18px; }
+  .tab { padding: 9px 16px; border-radius: 11px; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: var(--display); font-weight: 800; font-size: 15px; transition: .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.on { background: var(--panel); color: var(--text); border-color: var(--line); }
+
+  /* Cards / grids */
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .card h2 { font-size: 19px; margin-bottom: 4px; }
+  .card h3 { font-size: 16px; margin-bottom: 8px; }
+  .sec { display: flex; align-items: center; gap: 8px; margin: 24px 0 10px; font-family: var(--display); font-size: 19px; font-weight: 800; }
+  .muted { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  /* Buttons */
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 11px; font-weight: 700; font-size: 14px; transition: .12s; }
+  .btn:hover:not(:disabled) { background: var(--card-2); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+  .btn.p { background: linear-gradient(180deg, var(--leaf), var(--leaf-2)); border-color: transparent; color: #07160e; }
+  .btn.p:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn.g { background: transparent; }
+  .btn.sm { padding: 6px 11px; font-size: 13px; border-radius: 9px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  /* Tile */
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 13px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .tile .em { font-size: 32px; line-height: 1; }
+  .tile .nm { font-weight: 800; font-size: 14px; font-family: var(--display); }
+  .price { color: var(--gold); font-weight: 800; font-size: 13px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #12271c; border: 1px solid var(--line); font-size: 11px; color: var(--muted); font-weight: 700; }
+
+  /* Stat bars */
+  .stat { margin-bottom: 12px; }
+  .stat .lab { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .bar { height: 13px; border-radius: 999px; background: #0f2117; overflow: hidden; border: 1px solid var(--line); }
+  .bar > i { display: block; height: 100%; border-radius: 999px; transition: width .5s ease; }
+  .b-health > i { background: linear-gradient(90deg, #b83a3a, var(--health)); }
+  .b-satiety > i { background: linear-gradient(90deg, #c87a1e, var(--satiety)); }
+  .b-energy > i { background: linear-gradient(90deg, #2e8bab, var(--energy)); }
+
+  /* Plot */
+  .plot { aspect-ratio: 1; border-radius: 13px; border: 1.5px dashed var(--line); background: #142d20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px; text-align: center; position: relative; overflow: hidden; }
+  .plot.ready { border-style: solid; border-color: var(--leaf); background: #1a3d2a; box-shadow: inset 0 0 22px #6dd08a22; }
+  .plot.locked { opacity: .38; }
+  .plot .pem { font-size: 30px; }
+  .plot .pbar { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 5px; background: #0f2117; border-radius: 999px; overflow: hidden; }
+  .plot .pbar > i { display: block; height: 100%; background: var(--leaf); }
+  .selx { width: 100%; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: #12271c; color: var(--text); font-weight: 600; font-size: 12px; }
+
+  /* Avatar */
+  .avatar { position: relative; width: 128px; height: 128px; border-radius: 22px; background: radial-gradient(circle at 50% 28%, #2b5741, #16311f); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: var(--shadow); }
+  .avatar .bd { position: absolute; bottom: -8px; width: 90px; height: 48px; border-radius: 32px 32px 0 0; z-index: 0; }
+  .avatar .hr { position: absolute; top: 22px; width: 80px; height: 44px; border-radius: 44px 44px 0 0; z-index: 0; }
+  .avatar .hd { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; z-index: 1; box-shadow: inset 0 -7px 12px rgba(0,0,0,.22); }
+  .avatar .worn { position: absolute; bottom: 6px; right: 8px; font-size: 17px; z-index: 2; }
+
+  /* Pickers */
+  .field { margin-bottom: 14px; }
+  .field > label { display: block; font-size: 12px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field input[type=text] { width: 100%; padding: 10px 13px; border-radius: 11px; border: 1px solid var(--line); background: #12271c; color: var(--text); font-size: 16px; font-family: var(--display); }
+  .field input[type=text]:focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }
+  .sw { display: flex; gap: 7px; flex-wrap: wrap; }
+  .swatch { width: 28px; height: 28px; border-radius: 9px; border: 2px solid transparent; cursor: pointer; }
+  .swatch.on { border-color: var(--text); transform: scale(1.12); }
+  .pchip { padding: 6px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); font-size: 14px; cursor: pointer; }
+  .pchip.on { background: var(--leaf); color: #07160e; border-color: transparent; font-weight: 800; }
+
+  /* Banners / overlay */
+  .banner { padding: 11px 15px; border-radius: 11px; margin: 12px 0; font-size: 14px; font-weight: 600; }
+  .banner.err { background: #3a1c17; border: 1px solid var(--danger); color: #ffb9a6; }
+  .banner.info { background: #12271c; border: 1px solid var(--line); color: var(--muted); }
+  .cover { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .create { width: 100%; max-width: 760px; }
+  .create .head { text-align: center; margin-bottom: 20px; }
+  .create .head .big { font-size: 40px; }
+  .create .head h1 { font-size: 30px; margin: 6px 0; }
+  .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } .mini { display: none; } }
+
+  .toastwrap { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .toast { background: #12271c; border: 1px solid var(--leaf); color: var(--text); padding: 10px 18px; border-radius: 11px; box-shadow: var(--shadow); font-weight: 700; animation: pop .25s ease; }
+  .toast.bad { border-color: var(--danger); }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
+  .ribbon { text-align: center; padding: 26px 0 0; color: var(--muted); font-size: 12.5px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .bar > i, .mini .m .track > i { transition: none; } }
+</style>
+
+<div id="hood"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- content
+  var SLOT = { HEAD: 1, BODY: 2, LEGS: 3, FEET: 4, ACC: 5 };
+  var SLOT_LABEL = { 1: "Kepala", 2: "Badan", 3: "Kaki", 4: "Sepatu", 5: "Aksesori" };
+  var CAT = { SEED: 1, FEED: 2, PRODUCE: 3, TOOL: 4, CLOTHING: 5, ANIMAL: 6 };
+
+  // item id -> definition
+  var I = {
+    101:{n:"Benih Gandum",e:"🌾",c:CAT.SEED,grow:12,y:201,ya:5},
+    102:{n:"Benih Jagung",e:"🌽",c:CAT.SEED,grow:24,y:202,ya:4},
+    103:{n:"Benih Wortel",e:"🥕",c:CAT.SEED,grow:18,y:203,ya:6},
+    104:{n:"Benih Tomat",e:"🍅",c:CAT.SEED,grow:30,y:204,ya:3},
+    201:{n:"Gandum",e:"🌾",c:CAT.PRODUCE,nut:8},
+    202:{n:"Jagung",e:"🌽",c:CAT.PRODUCE,nut:12},
+    203:{n:"Wortel",e:"🥕",c:CAT.PRODUCE,nut:10},
+    204:{n:"Tomat",e:"🍅",c:CAT.PRODUCE,nut:14},
+    205:{n:"Telur",e:"🥚",c:CAT.PRODUCE,nut:10},
+    206:{n:"Susu",e:"🥛",c:CAT.PRODUCE,nut:12},
+    207:{n:"Wol",e:"🧶",c:CAT.PRODUCE,nut:0},
+    208:{n:"Beri Hutan",e:"🫐",c:CAT.PRODUCE,nut:6},
+    209:{n:"Kayu",e:"🪵",c:CAT.PRODUCE,nut:0},
+    301:{n:"Pakan Ternak",e:"🥣",c:CAT.FEED},
+    302:{n:"Pakan Premium",e:"🍱",c:CAT.FEED},
+    401:{n:"Ayam",e:"🐔",c:CAT.ANIMAL,y:205,ya:2,cd:15},
+    402:{n:"Sapi",e:"🐄",c:CAT.ANIMAL,y:206,ya:3,cd:30},
+    403:{n:"Domba",e:"🐑",c:CAT.ANIMAL,y:207,ya:1,cd:45},
+    501:{n:"Cangkul",e:"⛏️",c:CAT.TOOL},
+    502:{n:"Penyiram",e:"🚿",c:CAT.TOOL},
+    503:{n:"Kapak",e:"🪓",c:CAT.TOOL},
+    601:{n:"Topi Jerami",e:"👒",c:CAT.CLOTHING,slot:SLOT.HEAD,warm:3},
+    602:{n:"Topi Wol",e:"🧢",c:CAT.CLOTHING,slot:SLOT.HEAD,warm:8},
+    603:{n:"Kemeja",e:"👕",c:CAT.CLOTHING,slot:SLOT.BODY,warm:4},
+    604:{n:"Mantel Musim Dingin",e:"🧥",c:CAT.CLOTHING,slot:SLOT.BODY,warm:15},
+    605:{n:"Celana",e:"👖",c:CAT.CLOTHING,slot:SLOT.LEGS,warm:4},
+    606:{n:"Sepatu Bot",e:"🥾",c:CAT.CLOTHING,slot:SLOT.FEET,warm:5},
+    607:{n:"Syal",e:"🧣",c:CAT.CLOTHING,slot:SLOT.ACC,warm:6}
+  };
+  var BUY = {101:20,102:30,103:25,104:35,301:15,302:30,401:150,402:300,403:220,501:60,502:50,503:90,601:40,602:120,603:60,604:260,605:60,606:80,607:90};
+  var SELL = {201:12,202:15,203:10,204:18,205:8,206:20,207:25,208:6,209:5};
+  var LAND = [
+    {zone:"garden",cap:2,price:300,e:"🌻",n:"Petak Kebun",d:"+2 petak tanam"},
+    {zone:"pasture",cap:2,price:300,e:"🐄",n:"Padang Ternak",d:"+2 kapasitas ternak"},
+    {zone:"forest",cap:2,price:250,e:"🌲",n:"Lahan Hutan",d:"+2 hasil jelajah"}
+  ];
+  var STARTER = { gold: 500, items: { 101: 3, 301: 2, 501: 1 } };
+
+  var byCat = function (c) { return Object.keys(I).filter(function (k) { return I[k].c === c; }).map(Number); };
+  var SEEDS = byCat(CAT.SEED), FEEDS = byCat(CAT.FEED), ANIMALS = byCat(CAT.ANIMAL), CLOTH = byCat(CAT.CLOTHING);
+  var EDIBLE = [201,202,203,204,205,206,208];
+  var SELLABLE = [201,202,203,204,205,206,207,208,209];
+
+  // weather ------------------------------------------------------------------
+  var SEASON = 60; // seconds per phase
+  var CYCLE = ["summer", "harvest", "winter", "storm"];
+  var WMETA = {
+    summer:  { label: "Musim Panas", e: "☀️", cls: "w-summer",  blurb: "Tanaman tumbuh cepat, tapi energi cepat terkuras." },
+    winter:  { label: "Musim Dingin", e: "❄️", cls: "w-winter",  blurb: "Pertumbuhan lambat & dingin menguras energi. Pakai baju hangat!" },
+    harvest: { label: "Musim Panen", e: "🍂", cls: "w-harvest", blurb: "Hasil panen melimpah — waktunya memetik!" },
+    storm:   { label: "Badai", e: "⛈️", cls: "w-storm", blurb: "Hutan ditutup & hasil menurun. Berlindunglah." }
+  };
+  // bps (10000 = 100%)
+  var WFX = {
+    summer:  { growth: 13000, yield: 11000, eDrain: 12000, sDrain: 12000, forage: true },
+    winter:  { growth: 6000,  yield: 8000,  eDrain: 15000, sDrain: 10000, forage: true },
+    harvest: { growth: 12000, yield: 15000, eDrain: 10000, sDrain: 10000, forage: true },
+    storm:   { growth: 4000,  yield: 5000,  eDrain: 20000, sDrain: 13000, forage: false }
+  };
+
+  // survival tuning (per second)
+  var SAT_DECAY = 0.14, ENE_DECAY = 0.10, HP_STARVE = 0.25, HP_REGEN = 0.06;
+  var COST = { plant: 5, harvest: 8, feed: 4, collect: 4, forage: 12 };
+  var FORAGE_CD = 20, FEED_WINDOW = 120;
+
+  var SKIN = ["#f7d3a8","#eab38a","#c68642","#8d5524","#5c3a21","#3d2817"];
+  var HAIR = ["#1c1c1c","#3b2417","#6a4e23","#b5651d","#d4a017","#e8e8e8","#a83232","#4a6fa5"];
+  var FACES = ["🙂","😀","😌","😎","😊","🤠"];
+  var BODYC = ["#4bb673","#5a8fd0","#c76b8e","#c9a24b"];
+
+  // ---------------------------------------------------------------- state
+  var KEY = "hoodland_save_v2";
+  var state, ui = { tab: "map", place: "house", look: null, plotSeed: {}, animalFeed: {} };
+
+  function fresh() {
+    return {
+      created: false, name: "Petani",
+      look: { body: 0, skin: 1, hair: 0, hairColor: 1, eyes: 0, face: 0 },
+      gold: 0, inv: {}, equipped: {},
+      survival: { health: 100, satiety: 80, energy: 100, at: Date.now() },
+      plots: [null, null, null, null],
+      gardenCap: 4, pastureCap: 4, forestBonus: 0,
+      herds: {}, lastForaged: 0, epoch: Date.now()
+    };
+  }
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.survival) return s; } catch (e) {}
+    return fresh();
+  }
+  var saveT = 0;
+  function save(force) {
+    var now = Date.now();
+    if (!force && now - saveT < 800) return;
+    saveT = now;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- helpers
+  function cnt(id) { return state.inv[id] || 0; }
+  function add(id, n) { state.inv[id] = cnt(id) + n; }
+  function rem(id, n) { state.inv[id] = Math.max(0, cnt(id) - n); if (state.inv[id] === 0) delete state.inv[id]; }
+  function clamp(v) { return v < 0 ? 0 : v > 100 ? 100 : v; }
+  function fmtDur(s) {
+    s = Math.max(0, Math.floor(s));
+    if (s >= 60) { var m = Math.floor(s / 60); return m + "m " + (s % 60) + "s"; }
+    return s + "s";
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function weatherNow() {
+    var idx = Math.floor((Date.now() - state.epoch) / (SEASON * 1000)) % CYCLE.length;
+    return CYCLE[idx];
+  }
+  function untilChange() {
+    var el = ((Date.now() - state.epoch) / 1000) % SEASON;
+    return SEASON - el;
+  }
+  function warmth() {
+    var w = 0;
+    for (var slot in state.equipped) {
+      var id = state.equipped[slot];
+      if (id && cnt(id) > 0 && I[id]) w += I[id].warm || 0;
+    }
+    return w;
+  }
+
+  // pure survival projection to `now`
+  function project(now) {
+    var s = state.survival;
+    var elapsed = (now - s.at) / 1000;
+    if (elapsed <= 0) return { health: s.health, satiety: s.satiety, energy: s.energy, at: now };
+    var w = weatherNow(), fx = WFX[w];
+    var eDrain = fx.eDrain;
+    if (w === "winter" || w === "storm") {
+      var relief = warmth() * 300;
+      eDrain = eDrain > relief ? eDrain - relief : 5000;
+    }
+    var sat = s.satiety - elapsed * SAT_DECAY * (fx.sDrain / 10000);
+    var ene = s.energy - elapsed * ENE_DECAY * (eDrain / 10000);
+    sat = Math.max(0, sat); ene = Math.max(0, ene);
+    var hp = s.health;
+    if (sat <= 0) hp -= elapsed * HP_STARVE;
+    else if (sat >= 60 && ene >= 40) hp += elapsed * HP_REGEN;
+    return { health: clamp(hp), satiety: clamp(sat), energy: clamp(ene), at: now };
+  }
+  function sync() { state.survival = project(Date.now()); }
+
+  // ---------------------------------------------------------------- toasts
+  function toast(msg, bad) {
+    var wrap = document.querySelector(".toastwrap");
+    if (!wrap) { wrap = document.createElement("div"); wrap.className = "toastwrap"; document.body.appendChild(wrap); }
+    var t = document.createElement("div");
+    t.className = "toast" + (bad ? " bad" : "");
+    t.textContent = msg;
+    wrap.appendChild(t);
+    setTimeout(function () { t.style.transition = "opacity .4s"; t.style.opacity = "0"; setTimeout(function () { t.remove(); }, 400); }, 1700);
+  }
+
+  // ---------------------------------------------------------------- avatar
+  function avatarHTML(look, worn) {
+    var skin = SKIN[look.skin % SKIN.length], hair = HAIR[look.hairColor % HAIR.length];
+    var face = FACES[look.face % FACES.length], body = BODYC[look.body % BODYC.length];
+    return '<div class="avatar"><div class="bd" style="background:' + body + '"></div>' +
+      '<div class="hr" style="background:' + hair + '"></div>' +
+      '<div class="hd" style="background:' + skin + '">' + face + '</div>' +
+      (worn && worn.length ? '<div class="worn">' + worn.join("") + '</div>' : '') + '</div>';
+  }
+
+  // ---------------------------------------------------------------- create screen
+  var APP = ["body", "skin", "hair", "hairColor", "eyes", "face"];
+  var APPLABEL = { body: "Tubuh", skin: "Warna Kulit", hair: "Rambut", hairColor: "Warna Rambut", eyes: "Mata", face: "Ekspresi" };
+  var APPCOUNT = { body: 4, hair: 8, eyes: 6 };
+
+  function pickerHTML(look) {
+    return APP.map(function (k) {
+      var inner;
+      if (k === "skin" || k === "hairColor") {
+        var arr = k === "skin" ? SKIN : HAIR;
+        inner = arr.map(function (c, i) {
+          return '<div class="swatch ' + (look[k] === i ? "on" : "") + '" style="background:' + c + '" data-act="pick" data-field="' + k + '" data-val="' + i + '"></div>';
+        }).join("");
+      } else if (k === "face") {
+        inner = FACES.map(function (em, i) {
+          return '<button class="pchip ' + (look.face === i ? "on" : "") + '" data-act="pick" data-field="face" data-val="' + i + '">' + em + '</button>';
+        }).join("");
+      } else {
+        var n = APPCOUNT[k];
+        inner = "";
+        for (var i = 0; i < n; i++) inner += '<button class="pchip ' + (look[k] === i ? "on" : "") + '" data-act="pick" data-field="' + k + '" data-val="' + i + '">' + (i + 1) + '</button>';
+      }
+      return '<div class="field"><label>' + APPLABEL[k] + '</label><div class="sw">' + inner + '</div></div>';
+    }).join("");
+  }
+
+  function renderCreate() {
+    ui.look = ui.look || { body: 0, skin: 1, hair: 0, hairColor: 1, eyes: 0, face: 0 };
+    var root = document.getElementById("hood");
+    root.innerHTML = '<div class="cover"><div class="create">' +
+      '<div class="head"><div class="big">🌱</div><h1>Selamat datang di Hoodland</h1>' +
+      '<p class="hint" style="max-width:520px;margin:0 auto">Game survival bertani. Buat karaktermu, kelola kebun & ternak, dan bertahan menghadapi pergantian musim. Progresmu tersimpan otomatis di browser ini.</p></div>' +
+      '<div class="card"><div class="split"><div>' +
+        '<div class="field"><label>Nama Karakter</label><input type="text" id="nameInput" maxlength="20" placeholder="mis. Robin" value="' + esc(ui.name || "") + '" data-bind="name"></div>' +
+        pickerHTML(ui.look) +
+        '<button class="btn p" data-act="create" style="width:100%;font-size:16px;padding:12px">🌱 Mulai Bertani</button>' +
+      '</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:8px">' +
+        '<h3>Pratinjau</h3>' + avatarHTML(ui.look, []) +
+        '<div style="font-family:var(--display);font-weight:800;font-size:19px">' + esc(ui.name || "Petani") + '</div>' +
+        '<div class="badge">🪙 500 GOLD + benih & alat awal</div>' +
+      '</div></div></div></div></div>';
+  }
+
+  // ---------------------------------------------------------------- chrome
+  function buildChrome() {
+    var root = document.getElementById("hood");
+    root.innerHTML =
+      '<div class="top"><div class="top-in">' +
+        '<div class="brand"><span class="logo">🌱</span><div>Hoodland<small>SURVIVAL · versi web instan</small></div></div>' +
+        '<div class="grow"></div>' +
+        '<span class="goldpill">🪙 <span id="hGold" class="tnum">0</span></span>' +
+        '<div class="mini">' +
+          miniBar("mHp", "❤️", "health") + miniBar("mSat", "🍗", "satiety") + miniBar("mEne", "⚡", "energy") +
+        '</div>' +
+      '</div></div>' +
+      '<div class="wrap">' +
+        '<div class="sky" id="sky"><canvas id="skyC"></canvas><div class="sky-in">' +
+          '<div class="wemoji" id="wE">☀️</div>' +
+          '<div><div class="wlabel" id="wL">—</div><div class="wblurb" id="wB"></div></div>' +
+          '<div class="weff" id="wFx"></div>' +
+        '</div></div>' +
+        '<div class="tabs" id="tabs">' +
+          tabBtn("character", "🧑‍🌾 Karakter") + tabBtn("map", "🗺️ Peta") +
+          tabBtn("market", "🛒 Pasar") + tabBtn("dash", "📊 Dashboard") +
+        '</div>' +
+        '<div id="main"></div>' +
+        '<div class="ribbon">Versi demo yang jalan di browser · sumber & versi on-chain (Robinhood Chain) ada di repo <b>hoodland</b> · <a href="#" data-act="reset">Reset progres</a></div>' +
+      '</div>';
+    initSky();
+  }
+  function miniBar(id, em, kind) {
+    return '<div class="m"><div class="lab"><span>' + em + '</span><span id="' + id + 'V" class="tnum">0</span></div>' +
+      '<div class="track b-' + kind + '"><i id="' + id + '" style="width:0%"></i></div></div>';
+  }
+  function tabBtn(t, label) { return '<button class="tab" data-act="tab" data-tab="' + t + '">' + label + '</button>'; }
+
+  function updateHeader() {
+    var s = state.survival;
+    document.getElementById("hGold").textContent = Math.floor(state.gold);
+    setBar("mHp", "mHpV", s.health); setBar("mSat", "mSatV", s.satiety); setBar("mEne", "mEneV", s.energy);
+  }
+  function setBar(barId, valId, v) {
+    var b = document.getElementById(barId), t = document.getElementById(valId);
+    if (b) b.style.width = clamp(v) + "%";
+    if (t) t.textContent = Math.round(v);
+  }
+  function updateWeather() {
+    var w = weatherNow(), m = WMETA[w], fx = WFX[w];
+    var sky = document.getElementById("sky");
+    sky.className = "sky " + m.cls;
+    document.getElementById("wE").textContent = m.e;
+    document.getElementById("wL").textContent = m.label;
+    document.getElementById("wB").textContent = m.blurb;
+    document.getElementById("wFx").innerHTML =
+      '<span class="chipx">🌱 tumbuh ' + Math.round(fx.growth / 100) + '%</span>' +
+      '<span class="chipx">📦 hasil ' + Math.round(fx.yield / 100) + '%</span>' +
+      '<span class="chipx">' + (fx.forage ? "🌲 hutan buka" : "🚫 hutan tutup") + '</span>' +
+      '<span class="chipx tnum">⏳ ' + fmtDur(untilChange()) + '</span>';
+    skyKind = w;
+    if (skyCanvas && lastSeeded !== w) { lastSeeded = w; seedParticles(); }
+  }
+  function markTabs() {
+    var els = document.querySelectorAll("#tabs .tab");
+    els.forEach(function (el) { el.classList.toggle("on", el.dataset.tab === ui.tab); });
+  }
+
+  // ---------------------------------------------------------------- main views
+  function renderMain() {
+    markTabs();
+    var m = document.getElementById("main");
+    if (ui.tab === "character") m.innerHTML = viewCharacter();
+    else if (ui.tab === "market") m.innerHTML = viewMarket();
+    else if (ui.tab === "dash") m.innerHTML = viewDash();
+    else m.innerHTML = viewMap();
+  }
+
+  // --- Character
+  function viewCharacter() {
+    var worn = [];
+    for (var slot = 1; slot <= 5; slot++) { var id = state.equipped[slot]; if (id && cnt(id) > 0) worn.push(I[id].e); }
+    var cloth = CLOTH.map(function (id) {
+      var it = I[id], eq = state.equipped[it.slot] === id, own = cnt(id);
+      return '<div class="tile"><div class="between"><span class="em">' + it.e + '</span>' +
+        (eq ? '<span class="badge" style="color:var(--leaf)">dipakai</span>' : '') + '</div>' +
+        '<div class="nm">' + it.n + '</div>' +
+        '<div class="hint">' + SLOT_LABEL[it.slot] + ' · warm ' + it.warm + ' · punya ' + own + '</div>' +
+        (eq
+          ? '<button class="btn sm" data-act="unequip" data-slot="' + it.slot + '">Lepas</button>'
+          : '<button class="btn sm p" data-act="equip" data-id="' + id + '" ' + (own === 0 ? "disabled" : "") + '>' + (own === 0 ? "Beli dulu" : "Pakai") + '</button>') +
+        '</div>';
+    }).join("");
+    return '<div class="split">' +
+      '<div class="card" style="display:flex;flex-direction:column;align-items:center;gap:12px">' +
+        avatarHTML(state.look, worn) +
+        '<div style="font-family:var(--display);font-weight:800;font-size:22px">' + esc(state.name) + '</div>' +
+        '<div class="badge">Petani Hoodland</div>' +
+        '<div class="hint" style="text-align:center">Ubah penampilan dasar itu gratis. Untuk memakai pakaian, kamu harus membelinya dulu di Pasar.</div>' +
+        '<button class="btn" data-act="restyle-open">🎨 Ubah Penampilan</button>' +
+      '</div>' +
+      '<div class="card"><h3>Pakaian</h3><div class="grid g3">' + cloth + '</div></div>' +
+    '</div>';
+  }
+  function viewRestyle() {
+    ui.look = ui.look || Object.assign({}, state.look);
+    return '<div class="split">' +
+      '<div class="card" style="display:flex;flex-direction:column;align-items:center;gap:12px">' + avatarHTML(ui.look, []) +
+        '<div class="row"><button class="btn p" data-act="restyle-save">Simpan</button><button class="btn g" data-act="restyle-cancel">Batal</button></div>' +
+      '</div>' +
+      '<div class="card"><h3>Sesuaikan (gratis)</h3>' + pickerHTML(ui.look) + '</div>' +
+    '</div>';
+  }
+
+  // --- Map
+  var PLACES = [["house", "🏠 Rumah"], ["garden", "🌻 Kebun"], ["farm", "🐄 Peternakan"], ["forest", "🌲 Hutan"]];
+  function viewMap() {
+    var sub = PLACES.map(function (p) {
+      return '<button class="tab ' + (ui.place === p[0] ? "on" : "") + '" data-act="place" data-place="' + p[0] + '">' + p[1] + '</button>';
+    }).join("");
+    var body = ui.place === "garden" ? viewGarden() : ui.place === "farm" ? viewFarm() : ui.place === "forest" ? viewForest() : viewHouse();
+    return '<div class="tabs">' + sub + '</div>' + body;
+  }
+  function statBars() {
+    var s = state.survival;
+    function b(kind, em, lab, v) {
+      return '<div class="stat"><div class="lab"><span>' + em + ' ' + lab + '</span><span class="tnum">' + Math.round(v) + '/100</span></div>' +
+        '<div class="bar b-' + kind + '"><i style="width:' + clamp(v) + '%"></i></div></div>';
+    }
+    return b("health", "❤️", "Kesehatan", s.health) + b("satiety", "🍗", "Kenyang", s.satiety) + b("energy", "⚡", "Energi", s.energy);
+  }
+  function viewHouse() {
+    var eat = EDIBLE.map(function (id) {
+      var own = cnt(id);
+      return '<div class="tile"><div class="between"><span class="em">' + I[id].e + '</span><span class="badge tnum">' + own + '</span></div>' +
+        '<div class="nm">' + I[id].n + '</div>' +
+        '<button class="btn sm" data-act="eat" data-id="' + id + '" ' + (own === 0 ? "disabled" : "") + '>Makan ×1</button></div>';
+    }).join("");
+    return '<div class="split">' +
+      '<div class="card"><h2>🏠 Rumah</h2><p class="hint">Istirahat memulihkan energi penuh. Makan hasil panen agar kenyang & sehat.</p>' +
+      statBars() + '<button class="btn p" data-act="rest">😴 Tidur (energi penuh)</button></div>' +
+      '<div class="card"><h3>🍽️ Makan</h3><div class="grid g3">' + eat + '</div></div></div>';
+  }
+  function viewGarden() {
+    var cap = state.gardenCap, now = Date.now(), w = weatherNow(), fx = WFX[w];
+    var cells = "";
+    for (var i = 0; i < state.plots.length; i++) {
+      var p = state.plots[i], locked = i >= cap;
+      if (locked) { cells += '<div class="plot locked"><div class="pem">🔒</div><div class="hint">terkunci</div></div>'; continue; }
+      if (p) {
+        var it = I[p.seed], eff = ((now - p.plantedAt) / 1000) * (fx.growth / 10000);
+        var pct = Math.min(100, eff / it.grow * 100), ready = eff >= it.grow;
+        var left = ready ? 0 : (it.grow - eff) * 10000 / fx.growth;
+        cells += '<div class="plot ' + (ready ? "ready" : "") + '"><div class="pem">' + (ready ? it.e : "🌱") + '</div>' +
+          '<div class="hint tnum">' + (ready ? "siap!" : "~" + fmtDur(left)) + '</div>' +
+          (ready ? '<button class="btn sm p" data-act="harvest" data-i="' + i + '">Panen</button>' : '') +
+          '<div class="pbar"><i style="width:' + pct + '%"></i></div></div>';
+      } else {
+        var sel = ui.plotSeed[i] || SEEDS[0];
+        var opts = SEEDS.map(function (id) { return '<option value="' + id + '" ' + (id === sel ? "selected" : "") + '>' + I[id].e + " " + I[id].n + " (" + cnt(id) + ")</option>"; }).join("");
+        cells += '<div class="plot"><div class="pem">🟫</div>' +
+          '<select class="selx" data-sel="seed" data-i="' + i + '">' + opts + '</select>' +
+          '<button class="btn sm" data-act="plant" data-i="' + i + '">Tanam</button></div>';
+      }
+    }
+    return '<div class="card"><h2>🌻 Kebun</h2><p class="hint">Tanam benih, tunggu tumbuh (dipercepat/diperlambat cuaca), lalu panen. Kapasitas ' + cap + ' petak — beli Land di Pasar untuk menambah.</p><div class="grid g4">' + cells + '</div></div>';
+  }
+  function viewFarm() {
+    var now = Date.now(), w = weatherNow(), fx = WFX[w];
+    var cards = ANIMALS.map(function (id) {
+      var it = I[id], count = cnt(id), h = state.herds[id] || { lastFed: 0, lastCollected: 0 };
+      var fed = h.lastFed > 0 && (now - h.lastFed) / 1000 <= FEED_WINDOW;
+      var ready = fed && (now - h.lastCollected) / 1000 >= it.cd;
+      var sel = ui.animalFeed[id] || FEEDS[0];
+      var opts = FEEDS.map(function (f) { return '<option value="' + f + '" ' + (f === sel ? "selected" : "") + '>' + I[f].e + " " + I[f].n + " (" + cnt(f) + ")</option>"; }).join("");
+      return '<div class="tile"><div class="between"><span class="em">' + it.e + '</span><span class="badge tnum">' + count + ' ekor</span></div>' +
+        '<div class="nm">' + it.n + '</div>' +
+        '<div class="hint">' + (fed ? "✅ sudah diberi makan" : "⚠️ belum diberi makan") + '<br>' + (ready ? "📦 hasil siap dikumpulkan" : "menunggu (jeda " + it.cd + "s)") + '</div>' +
+        '<select class="selx" data-sel="feed" data-id="' + id + '">' + opts + '</select>' +
+        '<div class="row"><button class="btn sm" data-act="feed" data-id="' + id + '" ' + (count === 0 ? "disabled" : "") + '>Beri makan</button>' +
+        '<button class="btn sm p" data-act="collect" data-id="' + id + '" ' + (ready ? "" : "disabled") + '>Kumpulkan</button></div></div>';
+    }).join("");
+    return '<div class="card"><h2>🐄 Peternakan</h2><p class="hint">Beri makan ternak lalu kumpulkan hasilnya. Kapasitas produktif ' + state.pastureCap + ' ekor — kelebihan ternak menurunkan hasil per ekor.</p><div class="grid g3">' + cards + '</div></div>';
+  }
+  function viewForest() {
+    var w = weatherNow(), fx = WFX[w], now = Date.now();
+    var wait = Math.max(0, (state.lastForaged + FORAGE_CD * 1000 - now) / 1000);
+    var can = fx.forage && wait <= 0;
+    return '<div class="split"><div class="card"><h2>🌲 Hutan</h2><p class="hint">Jelajahi hutan untuk mengumpulkan 🪵 kayu & 🫐 beri. Tutup saat badai; ada jeda antar penjelajahan.</p>' +
+      (!fx.forage ? '<div class="banner info">⛈️ Hutan ditutup karena badai.</div>' : '') +
+      (fx.forage && wait > 0 ? '<div class="banner info tnum">⏳ Bisa menjelajah lagi dalam ' + fmtDur(wait) + '.</div>' : '') +
+      '<button class="btn p" data-act="forage" ' + (can ? "" : "disabled") + '>🥾 Menjelajah</button></div>' +
+      '<div class="card"><h3>Hasil Hutan</h3><div class="grid g2">' +
+        '<div class="tile"><span class="em">🪵</span><div class="nm">Kayu</div><span class="badge tnum">' + cnt(209) + '</span></div>' +
+        '<div class="tile"><span class="em">🫐</span><div class="nm">Beri</div><span class="badge tnum">' + cnt(208) + '</span></div>' +
+      '</div></div></div>';
+  }
+
+  // --- Market
+  var SHOP = [[CAT.SEED, "🌱 Benih Tanaman"], [CAT.FEED, "🥣 Pakan Ternak"], [CAT.ANIMAL, "🐄 Hewan Ternak"], [CAT.TOOL, "⛏️ Alat Berkebun"], [CAT.CLOTHING, "👕 Pakaian"]];
+  function viewMarket() {
+    if (ui.market === "sell") return marketSell();
+    if (ui.market === "land") return marketLand();
+    var secs = SHOP.map(function (s) {
+      var tiles = byCat(s[0]).map(function (id) {
+        var it = I[id], price = BUY[id];
+        return '<div class="tile"><div class="between"><span class="em">' + it.e + '</span><span class="price tnum">🪙 ' + price + '</span></div>' +
+          '<div class="nm">' + it.n + '</div>' +
+          '<div class="row"><button class="btn sm p" data-act="buy" data-id="' + id + '" data-amt="1">Beli ×1</button>' +
+          '<button class="btn sm" data-act="buy" data-id="' + id + '" data-amt="5">×5</button></div></div>';
+      }).join("");
+      return '<div class="sec">' + s[1] + '</div><div class="grid g4">' + tiles + '</div>';
+    }).join("");
+    return marketTabs("buy") + secs;
+  }
+  function marketLand() {
+    var tiles = LAND.map(function (l, i) {
+      return '<div class="tile"><span class="em">' + l.e + '</span><div class="nm">' + l.n + '</div>' +
+        '<div class="hint">' + l.d + '</div><div class="price tnum">🪙 ' + l.price + '</div>' +
+        '<button class="btn sm p" data-act="buyland" data-i="' + i + '">Beli Land</button></div>';
+    }).join("");
+    return marketTabs("land") + '<div class="sec">🗺️ Land</div><p class="hint">Perluas homestead: Kebun menambah petak, Peternakan menambah kapasitas ternak, Hutan menambah hasil jelajah.</p><div class="grid g3">' + tiles + '</div>';
+  }
+  function marketSell() {
+    var tiles = SELLABLE.map(function (id) {
+      var own = cnt(id), price = SELL[id];
+      return '<div class="tile"><div class="between"><span class="em">' + I[id].e + '</span><span class="price tnum">🪙 ' + price + '</span></div>' +
+        '<div class="nm">' + I[id].n + '</div><div class="hint tnum">punya ' + own + '</div>' +
+        '<button class="btn sm" data-act="sell" data-id="' + id + '" data-amt="all" ' + (own === 0 ? "disabled" : "") + '>Jual semua</button></div>';
+    }).join("");
+    return marketTabs("sell") + '<div class="sec">💰 Jual Hasil Panen</div><p class="hint">Tukar hasil panen & sumber daya menjadi GOLD.</p><div class="grid g4">' + tiles + '</div>';
+  }
+  function marketTabs(cur) {
+    function t(k, l) { return '<button class="tab ' + (cur === k ? "on" : "") + '" data-act="market" data-market="' + k + '">' + l + '</button>'; }
+    return '<div class="tabs">' + t("buy", "🛒 Beli Barang") + t("land", "🗺️ Beli Land") + t("sell", "💰 Jual Hasil") + '</div>';
+  }
+
+  // --- Dashboard
+  var INV_SEC = [[CAT.PRODUCE, "📦 Hasil & Sumber Daya"], [CAT.SEED, "🌱 Benih"], [CAT.FEED, "🥣 Pakan"], [CAT.ANIMAL, "🐄 Ternak"], [CAT.TOOL, "⛏️ Alat"], [CAT.CLOTHING, "👕 Pakaian"]];
+  function viewDash() {
+    function kpi(lab, val, sub) { return '<div class="card" style="text-align:center"><div class="hint">' + lab + '</div><div style="font-family:var(--display);font-size:26px;font-weight:800" class="tnum">' + val + '</div><div class="hint">' + sub + '</div></div>'; }
+    var kpis = '<div class="grid g4">' +
+      kpi("Saldo", '🪙 ' + Math.floor(state.gold), "GOLD") +
+      kpi("Kebun", "🌻 " + state.gardenCap, "petak") +
+      kpi("Peternakan", "🐄 " + state.pastureCap, "kapasitas") +
+      kpi("Hutan", "🌲 +" + state.forestBonus, "bonus hasil") + '</div>';
+    var s = state.survival;
+    var cond = '<div class="card" style="margin-top:14px"><h3>Kondisi Karakter</h3>' + statBars() + '</div>';
+    var inv = INV_SEC.map(function (sec) {
+      var tiles = byCat(sec[0]).map(function (id) {
+        var own = cnt(id);
+        return '<div class="tile" style="opacity:' + (own === 0 ? ".4" : "1") + '"><div class="between"><span class="em">' + I[id].e + '</span><span class="badge tnum">' + own + '</span></div><div class="nm">' + I[id].n + '</div></div>';
+      }).join("");
+      return '<div class="sec">' + sec[1] + '</div><div class="grid g4">' + tiles + '</div>';
+    }).join("");
+    return kpis + cond + inv;
+  }
+
+  // ---------------------------------------------------------------- actions
+  function needChar() { return state.created; }
+  function afterAction() { save(true); updateHeader(); updateWeather(); renderMain(); }
+
+  var ACT = {
+    tab: function (d) { ui.tab = d.tab; if (ui.tab === "character") ui.restyle = false; renderMain(); },
+    place: function (d) { ui.place = d.place; renderMain(); },
+    market: function (d) { ui.market = d.market; renderMain(); },
+    pick: function (d) { ui.look[d.field] = +d.val; if (!state.created) renderCreate(); else document.getElementById("main").innerHTML = viewRestyle(); },
+    create: function () {
+      state.name = (ui.name || "Petani").trim() || "Petani";
+      state.look = Object.assign({}, ui.look);
+      state.created = true;
+      state.gold = STARTER.gold;
+      for (var id in STARTER.items) add(+id, STARTER.items[id]);
+      state.survival = { health: 100, satiety: 80, energy: 100, at: Date.now() };
+      state.epoch = Date.now();
+      save(true);
+      start();
+      toast("Selamat datang, " + state.name + "! 🌱");
+    },
+    "restyle-open": function () { ui.look = Object.assign({}, state.look); document.getElementById("main").innerHTML = viewRestyle(); },
+    "restyle-cancel": function () { renderMain(); },
+    "restyle-save": function () { state.look = Object.assign({}, ui.look); save(true); renderMain(); toast("Penampilan disimpan ✨"); },
+    equip: function (d) {
+      var id = +d.id, it = I[id];
+      if (cnt(id) === 0) return toast("Kamu belum punya item itu", true);
+      state.equipped[it.slot] = id; save(true); renderMain(); toast("Memakai " + it.n);
+    },
+    unequip: function (d) { delete state.equipped[+d.slot]; save(true); renderMain(); },
+    rest: function () { sync(); state.survival.energy = 100; afterAction(); toast("Energi pulih penuh 😴"); },
+    eat: function (d) {
+      var id = +d.id; if (cnt(id) === 0) return;
+      if (!(I[id].nut > 0)) return toast("Item ini tidak bisa dimakan", true);
+      sync(); rem(id, 1); state.survival.satiety = clamp(state.survival.satiety + I[id].nut);
+      afterAction(); toast("Nyam! +" + I[id].nut + " kenyang");
+    },
+    plant: function (d) {
+      var i = +d.i, seed = ui.plotSeed[i] || SEEDS[0];
+      if (state.plots[i]) return;
+      if (cnt(seed) === 0) return toast("Benih habis — beli di Pasar", true);
+      sync(); if (state.survival.energy < COST.plant) return toast("Energi kurang — istirahat dulu", true);
+      rem(seed, 1); state.plots[i] = { seed: seed, plantedAt: Date.now() }; state.survival.energy -= COST.plant;
+      afterAction(); toast("Ditanam 🌱");
+    },
+    harvest: function (d) {
+      var i = +d.i, p = state.plots[i]; if (!p) return;
+      var it = I[p.seed], w = weatherNow(), fx = WFX[w];
+      var eff = ((Date.now() - p.plantedAt) / 1000) * (fx.growth / 10000);
+      if (eff < it.grow) return toast("Belum siap dipanen", true);
+      sync(); if (state.survival.energy < COST.harvest) return toast("Energi kurang — istirahat dulu", true);
+      var amt = Math.floor(it.ya * fx.yield / 10000); if (amt < 1) amt = 1;
+      add(it.y, amt); state.plots[i] = null; state.survival.energy -= COST.harvest;
+      afterAction(); toast("Panen " + amt + " " + I[it.y].n + " " + I[it.y].e);
+    },
+    feed: function (d) {
+      var id = +d.id, feed = ui.animalFeed[id] || FEEDS[0];
+      if (cnt(id) === 0) return;
+      if (cnt(feed) === 0) return toast("Pakan habis — beli di Pasar", true);
+      sync(); if (state.survival.energy < COST.feed) return toast("Energi kurang", true);
+      rem(feed, 1); state.herds[id] = state.herds[id] || { lastFed: 0, lastCollected: 0 };
+      state.herds[id].lastFed = Date.now(); state.survival.energy -= COST.feed;
+      afterAction(); toast("Ternak diberi makan 🥣");
+    },
+    collect: function (d) {
+      var id = +d.id, it = I[id], count = cnt(id), h = state.herds[id] || { lastFed: 0, lastCollected: 0 }, now = Date.now();
+      if (count === 0) return;
+      if (!(h.lastFed > 0 && (now - h.lastFed) / 1000 <= FEED_WINDOW)) return toast("Beri makan dulu", true);
+      if ((now - h.lastCollected) / 1000 < it.cd) return toast("Belum siap — tunggu jedanya", true);
+      sync(); if (state.survival.energy < COST.collect) return toast("Energi kurang", true);
+      var w = weatherNow(), fx = WFX[w], head = Math.min(count, state.pastureCap);
+      var amt = Math.floor(it.ya * head * fx.yield / 10000); if (amt < 1) amt = 1;
+      add(it.y, amt); h.lastCollected = now; state.herds[id] = h; state.survival.energy -= COST.collect;
+      afterAction(); toast("Dapat " + amt + " " + I[it.y].n + " " + I[it.y].e);
+    },
+    forage: function () {
+      var w = weatherNow(), fx = WFX[w], now = Date.now();
+      if (!fx.forage) return toast("Hutan tutup saat badai", true);
+      if (now < state.lastForaged + FORAGE_CD * 1000) return toast("Masih ada jeda menjelajah", true);
+      sync(); if (state.survival.energy < COST.forage) return toast("Energi kurang — istirahat dulu", true);
+      var wood = Math.floor((2 + state.forestBonus) * fx.yield / 10000);
+      var berry = Math.floor(1 * fx.yield / 10000);
+      if (wood > 0) add(209, wood); if (berry > 0) add(208, berry);
+      state.lastForaged = now; state.survival.energy -= COST.forage;
+      afterAction(); toast("Dapat " + wood + " kayu 🪵" + (berry > 0 ? " & " + berry + " beri 🫐" : ""));
+    },
+    buy: function (d) {
+      var id = +d.id, amt = +d.amt, cost = BUY[id] * amt;
+      if (state.gold < cost) return toast("GOLD tidak cukup", true);
+      state.gold -= cost; add(id, amt);
+      afterAction(); toast("Beli " + amt + "× " + I[id].n);
+    },
+    buyland: function (d) {
+      var l = LAND[+d.i];
+      if (state.gold < l.price) return toast("GOLD tidak cukup", true);
+      state.gold -= l.price;
+      if (l.zone === "garden") { state.gardenCap += l.cap; for (var k = 0; k < l.cap; k++) state.plots.push(null); }
+      else if (l.zone === "pasture") state.pastureCap += l.cap;
+      else state.forestBonus += l.cap;
+      afterAction(); toast("Land dibeli: " + l.n);
+    },
+    sell: function (d) {
+      var id = +d.id, have = cnt(id); if (have === 0) return;
+      var amt = d.amt === "all" ? have : Math.min(+d.amt, have);
+      rem(id, amt); state.gold += SELL[id] * amt;
+      afterAction(); toast("Jual " + amt + "× " + I[id].n + " → 🪙 " + (SELL[id] * amt));
+    },
+    reset: function () {
+      if (!ui.resetArm) { ui.resetArm = true; toast("Klik sekali lagi untuk menghapus progres", true);
+        setTimeout(function () { ui.resetArm = false; }, 3500); return; }
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      state = fresh(); ui = { tab: "map", place: "house", look: null, plotSeed: {}, animalFeed: {} };
+      renderCreate();
+    }
+  };
+
+  // ---------------------------------------------------------------- events
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    if (el.dataset.act === "reset" || el.tagName === "A") e.preventDefault();
+    var fn = ACT[el.dataset.act];
+    if (fn) fn(el.dataset);
+  });
+  document.addEventListener("input", function (e) {
+    var el = e.target.closest("[data-bind]");
+    if (el) ui[el.dataset.bind] = el.value;
+  });
+  document.addEventListener("change", function (e) {
+    var el = e.target.closest("[data-sel]");
+    if (!el) return;
+    if (el.dataset.sel === "seed") ui.plotSeed[+el.dataset.i] = +el.value;
+    else if (el.dataset.sel === "feed") ui.animalFeed[+el.dataset.id] = +el.value;
+  });
+
+  // ---------------------------------------------------------------- sky canvas
+  var skyKind = "summer", lastSeeded = null, particles = [], skyCanvas, skyCtx, rafOn = false;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function initSky() {
+    skyCanvas = document.getElementById("skyC"); if (!skyCanvas) return;
+    skyCtx = skyCanvas.getContext("2d");
+    resizeSky();
+    window.addEventListener("resize", resizeSky);
+    if (!reduce && !rafOn) { rafOn = true; requestAnimationFrame(drawSky); }
+  }
+  function resizeSky() {
+    if (!skyCanvas) return;
+    var r = skyCanvas.getBoundingClientRect();
+    skyCanvas.width = Math.max(1, r.width); skyCanvas.height = Math.max(1, r.height);
+    seedParticles();
+  }
+  function seedParticles() {
+    particles = [];
+    var W = skyCanvas.width, H = skyCanvas.height, n = skyKind === "storm" ? 60 : 34;
+    for (var i = 0; i < n; i++) particles.push(mkParticle(W, H, true));
+  }
+  function mkParticle(W, H, spread) {
+    var y = spread ? Math.random() * H : -6;
+    if (skyKind === "summer") return { x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2, vy: -(0.15 + Math.random() * 0.3), vx: 0.1, a: 0.15 + Math.random() * 0.25 };
+    if (skyKind === "winter") return { x: Math.random() * W, y: y, r: 1 + Math.random() * 2.4, vy: 0.4 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 0.4, a: 0.5 + Math.random() * 0.4 };
+    if (skyKind === "harvest") return { x: Math.random() * W, y: y, r: 3 + Math.random() * 3, vy: 0.5 + Math.random() * 0.7, vx: (Math.random() - 0.5) * 0.8, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.1, a: 0.55 + Math.random() * 0.35, leaf: true };
+    return { x: Math.random() * W, y: y, r: 0, vy: 6 + Math.random() * 4, vx: -1.2, len: 8 + Math.random() * 10, a: 0.25 + Math.random() * 0.3 };
+  }
+  function drawSky() {
+    if (!skyCtx) return;
+    var W = skyCanvas.width, H = skyCanvas.height;
+    skyCtx.clearRect(0, 0, W, H);
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      if (skyKind === "summer") {
+        if (p.y < -6) { p.y = H + 6; p.x = Math.random() * W; }
+        skyCtx.globalAlpha = p.a; skyCtx.fillStyle = "#ffe6a3";
+        skyCtx.beginPath(); skyCtx.arc(p.x, p.y, p.r, 0, 6.283); skyCtx.fill();
+      } else if (skyKind === "winter") {
+        if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W; }
+        skyCtx.globalAlpha = p.a; skyCtx.fillStyle = "#ffffff";
+        skyCtx.beginPath(); skyCtx.arc(p.x, p.y, p.r, 0, 6.283); skyCtx.fill();
+      } else if (skyKind === "harvest") {
+        p.rot += p.vr;
+        if (p.y > H + 8) { p.y = -8; p.x = Math.random() * W; }
+        skyCtx.globalAlpha = p.a; skyCtx.fillStyle = i % 2 ? "#e08a3c" : "#c96b2b";
+        skyCtx.save(); skyCtx.translate(p.x, p.y); skyCtx.rotate(p.rot);
+        skyCtx.beginPath(); skyCtx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, 6.283); skyCtx.fill(); skyCtx.restore();
+      } else {
+        if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W + 20; }
+        skyCtx.globalAlpha = p.a; skyCtx.strokeStyle = "#afc6de"; skyCtx.lineWidth = 1.2;
+        skyCtx.beginPath(); skyCtx.moveTo(p.x, p.y); skyCtx.lineTo(p.x - p.vx * 1.5, p.y - p.len); skyCtx.stroke();
+      }
+    }
+    skyCtx.globalAlpha = 1;
+    requestAnimationFrame(drawSky);
+  }
+
+  // ---------------------------------------------------------------- loop
+  function tick() {
+    if (!state.created) return;
+    state.survival = project(Date.now());
+    updateHeader(); updateWeather();
+    if (ui.tab === "map") document.getElementById("main").innerHTML = viewMap();
+    else if (ui.tab === "dash") {
+      // refresh only the condition bars cheaply
+      var bars = document.querySelectorAll("#main .bar > i");
+      var s = state.survival, vals = [s.health, s.satiety, s.energy];
+      bars.forEach(function (b, i) { if (vals[i] != null) b.style.width = clamp(vals[i]) + "%"; });
+    }
+    save(false);
+  }
+
+  function start() {
+    buildChrome();
+    updateHeader(); updateWeather(); renderMain();
+  }
+
+  // ---------------------------------------------------------------- boot
+  state = load();
+  if (state.created) { state.survival = project(Date.now()); start(); }
+  else renderCreate();
+  setInterval(tick, 1000);
+  window.addEventListener("beforeunload", function () { save(true); });
+})();
+</script>
+
+</body>
+</html>
